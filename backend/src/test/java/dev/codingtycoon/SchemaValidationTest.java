@@ -24,7 +24,7 @@ class SchemaValidationTest {
     public static class ValidateSchemaProfile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
-            return Map.of("quarkus.hibernate-orm.database.generation", "validate");
+            return Map.of("quarkus.hibernate-orm.schema-management.strategy", "validate");
         }
     }
 

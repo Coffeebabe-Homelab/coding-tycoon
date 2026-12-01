@@ -1,6 +1,6 @@
 package dev.codingtycoon.ai.ollama;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import dev.codingtycoon.task.GeneratedTask;
 import dev.langchain4j.model.chat.ChatModel;
 import org.junit.jupiter.api.BeforeEach;

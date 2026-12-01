@@ -9,6 +9,7 @@ Phase 2.1 deploys the Phase 2 application with Docker Compose: frontend, backend
 - Git checkout access using the `git-checkout-key` credential
 - Jenkins deploy target configured with the `staging-deploy` SSH alias
 - Deploy directory matching the Jenkinsfile `DEPLOY_PATH`
+- Jenkins **Docker Pipeline** plugin: the frontend checks run inside `node:24-alpine`, so the agent's own Node version doesn't matter
 
 ## Environment File
 
