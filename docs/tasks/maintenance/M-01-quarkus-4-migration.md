@@ -33,6 +33,22 @@ Checked and unchanged: SmallRye Fault Tolerance, scheduler, OIDC, Flyway, JaCoCo
 
 - [x] `./mvnw clean verify` green, 80% JaCoCo gate met, no unrecognized-config warnings.
 - [x] CI frontend on Node 24; Dependabot ignores `@types/node` majors.
-- [ ] Review evals (`AI_PROVIDER=ollama evals/review/run.sh`) no worse than the recorded qwen2.5-coder:7b results. Needs a host with Ollama.
+- [x] Review evals (`AI_PROVIDER=ollama evals/review/run.sh`) no worse than the recorded qwen2.5-coder:7b results (see below).
 - [ ] Staging smoke checks: login, task generation, push → review → XP.
 - [ ] #62 and #63 closed after merge.
+
+## Evals with qwen2.5-coder:7b on Quarkus 4 (owner's Mac, 2026-12-01)
+
+Same verdicts as the 2026-11-14 run in `docs/tasks/phase-5/P5-04-reviewer-prompt.md`: 3 of 6, the same cases missed, all under the 30 s target.
+
+| Case | Expected | Got | Seconds |
+|---|---|---|---|
+| 1-validation-correct | APPROVED | APPROVED | 18.5 |
+| 2-validation-missing | CHANGES_REQUESTED | APPROVED | 6.8 |
+| 3-validation-no-op | CHANGES_REQUESTED | CHANGES_REQUESTED | 19.1 |
+| 4-list-users-correct | APPROVED | APPROVED | 22.8 |
+| 5-list-users-bug | CHANGES_REQUESTED | APPROVED | 12.6 |
+| 6-list-users-no-test | CHANGES_REQUESTED | APPROVED | 15.9 |
+| **As expected** | | **3 of 6** | |
+
+If the eval stops after `Preloading model …`, Ollama isn't answering: the build's model preload waits on it. Restart Ollama (`brew services restart ollama`, or run `ollama serve`).
