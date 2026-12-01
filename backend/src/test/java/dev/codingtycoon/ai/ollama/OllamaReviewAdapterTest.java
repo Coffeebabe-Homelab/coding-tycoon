@@ -1,6 +1,6 @@
 package dev.codingtycoon.ai.ollama;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import dev.codingtycoon.review.ReviewFile;
 import dev.codingtycoon.review.ReviewRequest;
 import dev.codingtycoon.review.ReviewResult;

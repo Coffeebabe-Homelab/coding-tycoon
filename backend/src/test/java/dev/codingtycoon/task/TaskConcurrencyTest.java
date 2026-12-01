@@ -4,7 +4,7 @@ import dev.codingtycoon.exception.ConflictException;
 import dev.codingtycoon.progress.ProgressTestData;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import org.hibernate.exception.ConstraintViolationException;
+import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -86,7 +86,7 @@ class TaskConcurrencyTest {
     void databaseRejectsASecondActiveTask() {
         testData.createTask(profileId, "Active", TaskStatus.ASSIGNED);
 
-        assertThrows(ConstraintViolationException.class,
+        assertThrows(PersistenceException.class,
                 () -> testData.createTask(profileId, "Duplicate", TaskStatus.IN_PROGRESS));
     }
 

@@ -1,7 +1,8 @@
 package dev.codingtycoon.ai.ollama;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import dev.codingtycoon.review.ReviewAiPort;
 import dev.codingtycoon.review.ReviewFile;
 import dev.codingtycoon.review.ReviewRequest;
@@ -19,7 +20,6 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import java.io.IOException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,7 +55,7 @@ public class OllamaReviewAdapter implements ReviewAiPort {
     @Inject
     ReviewSettings settings;
 
-    @ConfigProperty(name = "quarkus.langchain4j.ollama.chat-model.num-ctx", defaultValue = "8192")
+    @ConfigProperty(name = "quarkus.langchain4j.ollama.chat-model.model-options.num-ctx", defaultValue = "8192")
     int numCtx;
 
     @ConfigProperty(name = "quarkus.langchain4j.ollama.chat-model.num-predict", defaultValue = "1024")
@@ -150,8 +150,8 @@ public class OllamaReviewAdapter implements ReviewAiPort {
     Optional<ReviewResult> parse(String answer, int criteriaCount) {
         try {
             JsonNode json = objectMapper.readTree(OllamaTaskAdapter.stripCodeFence(answer));
-            Optional<ReviewVerdict> verdict = enumValue(ReviewVerdict.class, json.path("verdict").asText(""));
-            String summary = json.path("summary").asText("").strip();
+            Optional<ReviewVerdict> verdict = enumValue(ReviewVerdict.class, json.path("verdict").asString(""));
+            String summary = json.path("summary").asString("").strip();
             Optional<List<ReviewResult.Comment>> comments = comments(json.path("comments"));
             Optional<List<Boolean>> criteria = criteria(json.path("criteria"), criteriaCount);
             if (verdict.isEmpty() || summary.isEmpty() || comments.isEmpty() || criteria.isEmpty()) {
@@ -159,7 +159,7 @@ public class OllamaReviewAdapter implements ReviewAiPort {
                 return Optional.empty();
             }
             return Optional.of(new ReviewResult(verdict.get(), summary, comments.get(), criteria.get()));
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             LOG.warnf("AI review is not valid JSON: %s", e.getMessage());
             return Optional.empty();
         }
@@ -171,13 +171,13 @@ public class OllamaReviewAdapter implements ReviewAiPort {
         }
         List<ReviewResult.Comment> comments = new ArrayList<>();
         for (JsonNode node : array) {
-            Optional<Severity> severity = enumValue(Severity.class, node.path("severity").asText(""));
-            String path = node.path("path").asText("").strip();
+            Optional<Severity> severity = enumValue(Severity.class, node.path("severity").asString(""));
+            String path = node.path("path").asString("").strip();
             if (severity.isEmpty() || path.isEmpty() || !node.path("line").canConvertToInt() || !node.path("line").isNumber()) {
                 return Optional.empty();
             }
             comments.add(new ReviewResult.Comment(path, node.path("line").asInt(), severity.get(),
-                    node.path("body").asText("").strip()));
+                    node.path("body").asString("").strip()));
         }
         return Optional.of(comments);
     }

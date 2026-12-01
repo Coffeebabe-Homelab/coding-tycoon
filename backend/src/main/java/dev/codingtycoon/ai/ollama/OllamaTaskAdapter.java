@@ -1,7 +1,8 @@
 package dev.codingtycoon.ai.ollama;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import dev.codingtycoon.task.GeneratedTask;
 import dev.codingtycoon.task.TaskAiPort;
 import dev.langchain4j.model.chat.ChatModel;
@@ -89,10 +90,10 @@ public class OllamaTaskAdapter implements TaskAiPort {
                 return Optional.empty();
             }
             String[] tagValues = StreamSupport.stream(tags.spliterator(), false)
-                    .map(JsonNode::asText)
+                    .map(JsonNode::asString)
                     .toArray(String[]::new);
             return Optional.of(new GeneratedTask(title, description, criteria, difficulty, tagValues));
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             LOG.warnf("AI task is not valid JSON, using a seed task: %s", e.getMessage());
             return Optional.empty();
         }
@@ -101,16 +102,16 @@ public class OllamaTaskAdapter implements TaskAiPort {
     // Some models answer the criteria as a list instead of one string; both mean one per line.
     private static String criteria(JsonNode node) {
         if (!node.isArray()) {
-            return node.asText("").strip();
+            return node.asString("").strip();
         }
         return StreamSupport.stream(node.spliterator(), false)
-                .map(item -> item.asText("").strip())
+                .map(item -> item.asString("").strip())
                 .filter(line -> !line.isEmpty())
                 .collect(Collectors.joining("\n"));
     }
 
     private static String text(JsonNode json, String field) {
-        return json.path(field).asText("").strip();
+        return json.path(field).asString("").strip();
     }
 
     static String stripCodeFence(String answer) {
