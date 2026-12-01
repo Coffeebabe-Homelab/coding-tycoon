@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: the backend starts again on Quarkus 4. `quarkus.oidc.client-id` was the Auth0 audience, a URL, which Quarkus 4 reads as a Client ID Metadata Document and refuses in a `service` app, so the backend restarted in a loop and Compose never started the frontend. The setting is removed: the backend only validates tokens, and `quarkus.oidc.token.audience` still checks the audience. Tests used a non-URL client id, so CI didn't catch it; they now match prod.
 - CI: Jenkins runs the frontend checks inside `node:24-alpine`, the image the frontend Dockerfile uses. jsdom 31 pulls in undici 8, which needs Node 22.15 or later, and the agent's Node was older, so every test file failed to start. Needs the Docker Pipeline plugin.
 - Backend: Quarkus 4.0.1 and `quarkus-langchain4j-ollama` 2.0.0 (replaces Dependabot #62 and #63; see `docs/tasks/maintenance/M-01-quarkus-4-migration.md`). The Ollama adapters move to Jackson 3, the test deps to `quarkus-junit` / `quarkus-junit-mockito`, and two renamed config keys are updated: `quarkus.hibernate-orm.schema-management.strategy` and `quarkus.langchain4j.ollama.chat-model.model-options.num-ctx`. Under the old names they were ignored, so `OLLAMA_NUM_CTX` and `SchemaValidationTest` would have silently stopped working.
 - CI: the frontend job runs on Node 24, the version in its Docker image. Dependabot no longer proposes `@types/node` major updates.

@@ -349,6 +349,7 @@ when(reviewAiPort.review(any())).thenReturn(Optional.of(mockResult));
 - Auth0 issues JWTs (RS256) with `sub` claim as the user identifier
 - Quarkus OIDC fetches the JWKS automatically from `https://{AUTH0_DOMAIN}/.well-known/jwks.json`
 - All `/api/*` endpoints (except `/api/health`) require a valid Bearer token
+- The backend is an OIDC `service` app: it only validates Bearer tokens, and `quarkus.oidc.token.audience` checks the audience. Don't set `quarkus.oidc.client-id`: Quarkus 4 reads a URL client id (like the Auth0 audience) as a Client ID Metadata Document and refuses to start
 - Use `@Authenticated` on resource classes; `@PermitAll` to explicitly open an endpoint
 - Inject the JWT with `@Inject JsonWebToken jwt` — use `jwt.getSubject()` as the user identifier
 - The email comes from the custom claim `https://codingtycoon.dev/email`, which an Auth0 Post-Login Action adds to the access token (`docs/STAGING_DEPLOY.md`). Access tokens have no plain `email` claim. Without the Action, `users.email` stays `null`
