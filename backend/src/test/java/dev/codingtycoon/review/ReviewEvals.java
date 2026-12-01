@@ -1,7 +1,7 @@
 package dev.codingtycoon.review;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import dev.codingtycoon.codebase.CodebaseRepository;
 import dev.codingtycoon.task.Task;
 import dev.codingtycoon.task.seed.SeedTask;
@@ -56,16 +56,16 @@ class ReviewEvals {
         int passed = 0;
         for (Path dir : cases) {
             JsonNode spec = objectMapper.readTree(dir.resolve("case.json").toFile());
-            ReviewRequest request = request(spec.path("task").asText(), dir.resolve("files"));
+            ReviewRequest request = request(spec.path("task").asString(), dir.resolve("files"));
             long start = System.nanoTime();
             Optional<ReviewResult> result = reviewer.review(request);
             Duration took = Duration.ofNanos(System.nanoTime() - start);
             String got = result.map(r -> ReviewResultValidator.problem(request, r)
                     .map(problem -> "INVALID (" + problem + ")")
                     .orElse(r.verdict().name())).orElse("NO ANSWER");
-            boolean ok = got.equals(spec.path("expected").asText());
+            boolean ok = got.equals(spec.path("expected").asString());
             passed += ok ? 1 : 0;
-            report.append("| %s | %s | %s | %s | %.1f | %s |\n".formatted(dir.getFileName(), spec.path("expected").asText(),
+            report.append("| %s | %s | %s | %s | %.1f | %s |\n".formatted(dir.getFileName(), spec.path("expected").asString(),
                     got, ok ? "yes" : "**no**", took.toMillis() / 1000.0,
                     took.compareTo(settings.targetDuration()) > 0 ? "yes" : "no"));
             result.ifPresent(r -> report.append("|  | summary: ").append(r.summary().replace("|", "/"))

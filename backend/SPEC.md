@@ -10,16 +10,16 @@
 | Concern | Choice |
 |---------|--------|
 | Language | Java 25 |
-| Framework | Quarkus 3.x |
+| Framework | Quarkus 4.x (Jackson 3, Hibernate ORM 7) |
 | API style | JAX-RS (RESTEasy Reactive) + Jackson |
 | ORM | Hibernate ORM with Panache (Active Record) |
 | Database | PostgreSQL 16 |
-| AI | Quarkus LangChain4j 1.13.4 + Ollama with Qwen2.5-Coder 7B (`qwen2.5-coder:7b`, about 4.7 GB), behind ports; `codingtycoon.ai.provider` picks `stub` (default, seed tasks) or `ollama` |
+| AI | Quarkus LangChain4j 2.0.0 + Ollama with Qwen2.5-Coder 7B (`qwen2.5-coder:7b`, about 4.7 GB), behind ports; `codingtycoon.ai.provider` picks `stub` (default, seed tasks) or `ollama` |
 | Observability | Quarkus OpenTelemetry: OTLP logs, traces and metrics to LGTM (`observability/README.md`) |
 | Auth | Auth0 OIDC (JWT validation via `quarkus-oidc`) |
 | Validation | Hibernate Validator (`@Valid`, `@NotNull`, etc.) |
 | Health | SmallRye Health (`/q/health`) |
-| Tests | JUnit 5, REST Assured, Quarkus Dev Services (Testcontainers) |
+| Tests | JUnit (`quarkus-junit`), REST Assured, Quarkus Dev Services (Testcontainers) |
 
 ---
 
@@ -321,7 +321,7 @@ The AI is replaceable: the domain never knows which provider runs (owner require
 - **Adapters in `ai.<provider>`.** `ai.stub` and `ai.ollama`. Adapters are `@Typed` to their own class, so they are not port beans themselves.
 - **One switch.** `AiProviders` produces every port from `codingtycoon.ai.provider` (env `AI_PROVIDER`, default `stub`). One image runs everywhere; an unknown value fails at startup. A new provider is a package, an `AiProvider` value, a `case` in `AiProviders` and passing the contract test.
 - **Guards.** `AiBoundaryTest` fails the build if LangChain4j types appear outside `ai/ollama`. `TaskAiPortContract` and `ReviewAiPortContract` are the behaviour every adapter must pass (a complete result that fits the request, or empty, never an exception). `ReviewQueueContract` does the same for `ReviewQueue` adapters.
-- **Reviewer.** `OllamaReviewAdapter` fills `prompts/code-reviewer.txt` in one pass (text in the player's code is never taken as a placeholder) with the ticket, the criteria by position, the originals, the pushed files with line numbers, and `review/code-review-guidelines.md`, which `ReviewService` adds to every `ReviewRequest` so any provider gets the same rules. The answer's JSON shape is checked by the adapter (verdict, severities, one result per criterion position) and its fit to the push by the worker (`ReviewResultValidator`). Fault tolerance is a programmatic `TypedGuard` so its timeout is `codingtycoon.review.timeout`, the same value the worker applies; only an unreachable server is retried, and there is no circuit breaker because the queue's backoff already spaces calls. A prompt over the context budget (`num-ctx` minus `num-predict`, at 3 characters per token) is never sent.
+- **Reviewer.** `OllamaReviewAdapter` fills `prompts/code-reviewer.txt` in one pass (text in the player's code is never taken as a placeholder) with the ticket, the criteria by position, the originals, the pushed files with line numbers, and `review/code-review-guidelines.md`, which `ReviewService` adds to every `ReviewRequest` so any provider gets the same rules. The answer's JSON shape is checked by the adapter (verdict, severities, one result per criterion position) and its fit to the push by the worker (`ReviewResultValidator`). Fault tolerance is a programmatic `TypedGuard` so its timeout is `codingtycoon.review.timeout`, the same value the worker applies; only an unreachable server is retried, and there is no circuit breaker because the queue's backoff already spaces calls. A prompt over the context budget (`model-options.num-ctx` minus `num-predict`, at 3 characters per token) is never sent.
 - **Evals.** `backend/evals/review/` holds cases on seed tasks with an expected verdict; `evals/review/run.sh` runs them through the configured `ReviewAiPort` (`AI_PROVIDER=ollama evals/review/run.sh`). By hand only; CI skips `ReviewEvals`.
 - **Slow calls stay outside transactions.** `TaskService.generateTask` reads and saves in two short transactions (`shared.Transactions`) with the model call between them.
 - **Fault tolerance in the adapter.** `OllamaTaskAdapter.generate` has a timeout (`AI_TASK_TIMEOUT_SECONDS`, default 50, under nginx's 60 s), retries only `AiUnavailableException`, a circuit breaker and a fallback to empty. Override any of them with the MicroProfile keys, e.g. `dev.codingtycoon.ai.ollama.OllamaTaskAdapter/generate/Timeout/value`.
@@ -338,7 +338,7 @@ ReviewAiPort reviewAiPort;
 when(reviewAiPort.review(any())).thenReturn(Optional.of(mockResult));
 ```
 
-**Mocking convention:** use Mockito (`quarkus-junit5-mockito`, version from the Quarkus BOM), not hand-written fakes. In a `@QuarkusTest`, use `@InjectMock` to replace a bean. In a plain unit test, use `Mockito.mock(...)`.
+**Mocking convention:** use Mockito (`quarkus-junit-mockito`, version from the Quarkus BOM), not hand-written fakes. In a `@QuarkusTest`, use `@InjectMock` to replace a bean. In a plain unit test, use `Mockito.mock(...)`.
 
 **Coverage:** `./mvnw verify` writes `target/jacoco-report`, covering both `@QuarkusTest` and plain unit tests, and fails if any package is under 80% lines or 80% branches. Data accumulates between runs, so use `./mvnw clean verify` for exact numbers.
 
@@ -378,8 +378,8 @@ All mappers emit the standard error JSON format. Log unexpected errors at `ERROR
 - Tool: Flyway (included via Quarkus extension)
 - Location: `src/main/resources/db/migration/`
 - Naming: `V{n}__{description}.sql` (e.g. `V1__create_user_table.sql`)
-- Dev and test modes: `quarkus.hibernate-orm.database.generation=none` + Flyway runs on Dev Services PostgreSQL. Tests use `postgres:16` (same major version as `docker-compose.yml`), so Docker must be running. `SchemaValidationTest` boots with `validate` to catch entity/migration drift.
-- Prod mode: `quarkus.hibernate-orm.database.generation=validate` + Flyway runs on startup
+- Dev and test modes: `quarkus.hibernate-orm.schema-management.strategy=none` + Flyway runs on Dev Services PostgreSQL. Tests use `postgres:16` (same major version as `docker-compose.yml`), so Docker must be running. `SchemaValidationTest` boots with `validate` to catch entity/migration drift.
+- Prod mode: `quarkus.hibernate-orm.schema-management.strategy=validate` + Flyway runs on startup
 
 ### Reserved Versions
 
@@ -400,7 +400,7 @@ Flyway rejects out-of-order versions by default. **V7 must be merged to `dev` be
 
 ## Observability
 
-- `quarkus-opentelemetry` exports HTTP traces, ordinary application logs, and metrics via OTLP HTTP/protobuf; logs and metrics are enabled at build time (Quarkus 3.33.2).
+- `quarkus-opentelemetry` exports HTTP traces, ordinary application logs, and metrics via OTLP HTTP/protobuf; logs and metrics are enabled at build time (Quarkus 4.0.1).
 - Service identity: `OTEL_SERVICE_NAME` (default `coding-tycoon-backend`); resource `deployment.environment` from `DEPLOYMENT_ENVIRONMENT`.
 - Endpoint: `OTEL_EXPORTER_OTLP_ENDPOINT`, default `http://127.0.0.1:4318` for host execution; Compose supplies `http://lgtm:4318` on its existing default network.
 - Stdout logging remains enabled. The test profile disables the telemetry SDK.
