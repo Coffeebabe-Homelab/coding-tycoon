@@ -46,6 +46,16 @@ pipeline {
             when { expression { !params.DEPLOY_ONLY } }
             parallel {
                 stage('Frontend') {
+                    // The agent's own Node is too old for the test deps; use the image the
+                    // frontend Dockerfile builds with. Jenkins runs it as its own user, so the
+                    // npm cache goes to /tmp instead of the unwritable default home.
+                    agent {
+                        docker {
+                            image 'node:24-alpine'
+                            args '-e npm_config_cache=/tmp/.npm'
+                            reuseNode true
+                        }
+                    }
                     steps {
                         dir('frontend') {
                             sh 'npm ci'
