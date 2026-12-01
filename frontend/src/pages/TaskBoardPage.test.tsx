@@ -134,7 +134,10 @@ describe('TaskBoardPage', () => {
     renderBoard()
 
     expect(await screen.findByText(/done for today/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'End the day' })).toHaveAttribute('href', '/room/end-of-day')
+    expect(screen.getByRole('link', { name: 'End the day' })).toHaveAttribute(
+      'href',
+      '/room/end-of-day',
+    )
     expect(screen.queryByRole('button', { name: 'Start task' })).not.toBeInTheDocument()
   })
 })
