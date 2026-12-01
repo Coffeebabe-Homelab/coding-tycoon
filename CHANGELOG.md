@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI: Jenkins runs the frontend checks inside `node:24-alpine`, the image the frontend Dockerfile uses. jsdom 31 pulls in undici 8, which needs Node 22.15 or later, and the agent's Node was older, so every test file failed to start. Needs the Docker Pipeline plugin.
 - Backend: Quarkus 4.0.1 and `quarkus-langchain4j-ollama` 2.0.0 (replaces Dependabot #62 and #63; see `docs/tasks/maintenance/M-01-quarkus-4-migration.md`). The Ollama adapters move to Jackson 3, the test deps to `quarkus-junit` / `quarkus-junit-mockito`, and two renamed config keys are updated: `quarkus.hibernate-orm.schema-management.strategy` and `quarkus.langchain4j.ollama.chat-model.model-options.num-ctx`. Under the old names they were ignored, so `OLLAMA_NUM_CTX` and `SchemaValidationTest` would have silently stopped working.
 - CI: the frontend job runs on Node 24, the version in its Docker image. Dependabot no longer proposes `@types/node` major updates.
 - Fix: one task per UTC day. After a task was approved, a refresh assigned a new task the same day. `GET /api/tasks/today` now returns today's approved task, `POST /api/tasks/generate` answers 409 until the next UTC day, and the Task Board says the player is done for today with a link to End of Day.
